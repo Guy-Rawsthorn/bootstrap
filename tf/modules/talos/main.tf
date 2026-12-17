@@ -36,6 +36,7 @@ resource "talos_machine_configuration_apply" "controlplane" {
       file("${path.module}/files/delete-label.yaml"),
       file("${path.module}/files/argocd.yaml"),
       file("${path.module}/files/sysctl.yaml"),
+      file("${path.module}/files/timesync.yaml"),
       file("${path.module}/files/cilium.yaml"),
       file("${path.module}/files/kubelet-image-gc.yaml"),
       templatefile("${path.module}/templates/secrets.yaml.tmpl", {
