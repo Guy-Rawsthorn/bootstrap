@@ -9,6 +9,6 @@ output "luks_passphrase" {
 }
 
 output "node_ip" {
-  description = "IP of the Talos node (local_ip, or the libvirt VM's address)"
-  value       = local.local_ip
+  description = "IP of the Talos node"
+  value       = var.local_ip
 }
