@@ -8,10 +8,6 @@ terraform {
       source  = "integrations/github"
       version = "~> 6.0"
     }
-    libvirt = {
-      source  = "dmacvicar/libvirt"
-      version = "~> 0.9"
-    }
   }
 }
 
@@ -25,9 +21,4 @@ provider "random" {
 
 provider "github" {
   token = var.github_token
-}
-
-# Only used when libvirt_vm is set; with no libvirt resources the provider is never configured.
-provider "libvirt" {
-  uri = try(var.libvirt_vm.uri, "qemu:///system")
 }

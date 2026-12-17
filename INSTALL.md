@@ -33,7 +33,32 @@ If you need an image with customised kernel arguments or additional modules (e.g
 
 ### VM
 
-Terraform can create the node for you as a libvirt VM: set `libvirt_vm` in step 5 and leave out `local_ip` and `disk`. It downloads the Talos ISO matching `image` from the [Image factory](https://factory.talos.dev/), creates the VM (disk `/dev/vda`, UEFI Secure Boot in setup mode plus an emulated TPM when `image` is a SecureBoot one), and uses the address the VM gets from libvirt's DHCP as `local_ip`. You need libvirt/KVM on the host (`qemu:///system` by default) and a libvirt-managed network with DHCP (`default` by default).
+Terraform can create the node for you as a libvirt VM. VM creation lives in a separate Terraform root at `tf/libvirt`, so the main Talos bootstrap does not configure or connect to libvirt. You need libvirt/KVM on the VM host (`qemu:///system` by default) and a libvirt-managed network with DHCP (`default` by default).
+
+Before applying the main configuration, create `tf/libvirt/terraform.tfvars` with (adjust the URI and VM settings if needed):
+
+```
+libvirt_vm = {
+  name       = "homecloudlab"
+  uri        = "qemu:///system"
+  pool       = "default"
+  network    = "default"
+  vcpus      = 4
+  memory_mib = 8192
+  disk_gb    = 40
+}
+```
+
+Create the VM and get its DHCP address:
+
+```
+cd tf/libvirt
+tofu init
+tofu apply
+tofu output -raw node_ip
+```
+
+Set the printed address as `local_ip` in `tf/terraform.tfvars`, set `disk = "/dev/vda"`, and use the same `image` value in both Terraform roots. The VM root downloads the matching Talos ISO from the [Image factory](https://factory.talos.dev/), creates a VM with disk `/dev/vda`, and enables UEFI Secure Boot with an emulated TPM when using a SecureBoot image. VM resources are managed by the separate `tf/libvirt` state.
 
 On the `default` NAT network the node (and the `local.<domain>` DNS records) are only reachable from the host. Apps are still reachable from anywhere through the Cloudflare tunnel.
 
@@ -68,7 +93,7 @@ cloudflare_account_email   = ""
 cloudflare_account_id      = ""
 # The domain you've bought or onboarded to Cloudflare
 domain                     = ""
-# The private IP of your server (shown on screen). Leave out if using libvirt_vm
+# The private IP of your physical Talos node, or the VM address printed by tf/libvirt
 local_ip                   = ""
 # Manually add GitHub oauth app - see https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/creating-an-oauth-app
 # Homepage URL will be from Step 5 e.g. https://<something>.cloudflareaccess.com
@@ -89,22 +114,12 @@ dockerhub_username         = ""
 dockerhub_pat              = ""
 # (Optional) Default PSS profile - https://kubernetes.io/docs/concepts/security/pod-security-standards/). If unset will use privileged for maximum compatibility, but for security should be restricted (if some namespaces need a different profile, can be set in gitops - see cattle-system/templates/namespace.yaml)
 default_pss_profile        = "restricted"
-# Obtain correct disk by running talosctl -n 192.168.xxx.xxx get disks --insecure (e.g. /dev/sda). Leave out if using libvirt_vm
+# Obtain correct disk by running talosctl -n 192.168.xxx.xxx get disks --insecure (e.g. /dev/sda); use /dev/vda for a tf/libvirt VM
 disk                       = ""
 # Set to true to encrypt disks using secureboot & TPM
 disk_encryption            = true
 # (Optional) Override default for secureboot image, or customised image
 image                      = "factory.talos.dev/installer-secureboot/376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba:v1.14.6"
-# (Optional) Create the node as a libvirt VM instead of setting local_ip and disk (see step 2). All fields are optional; defaults shown
-# libvirt_vm = {
-#   name       = "homecloudlab"
-#   uri        = "qemu:///system"
-#   pool       = "default"
-#   network    = "default"
-#   vcpus      = 4
-#   memory_mib = 8192
-#   disk_gb    = 40
-# }
 ```
 
 ## 6. Apply terraform below

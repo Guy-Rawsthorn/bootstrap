@@ -1,25 +1,8 @@
-module "libvirt" {
-  source     = "./modules/libvirt"
-  count      = var.libvirt_vm == null ? 0 : 1
-  name       = var.libvirt_vm.name
-  pool       = var.libvirt_vm.pool
-  network    = var.libvirt_vm.network
-  vcpus      = var.libvirt_vm.vcpus
-  memory_mib = var.libvirt_vm.memory_mib
-  disk_gb    = var.libvirt_vm.disk_gb
-  image      = var.image
-}
-
-locals {
-  local_ip = var.libvirt_vm == null ? var.local_ip : module.libvirt[0].ip
-  disk     = var.libvirt_vm == null ? var.disk : "/dev/vda"
-}
-
 module "cloudflare" {
   source                     = "./modules/cloudflare"
   account_id                 = var.cloudflare_account_id
   domain                     = var.domain
-  local_ip                   = local.local_ip
+  local_ip                   = var.local_ip
   github_oauth_client_id     = var.github_oauth_client_id
   github_oauth_client_secret = var.github_oauth_client_secret
   allowed_email_addresses    = var.allowed_email_addresses
@@ -46,9 +29,9 @@ module "talos" {
   ssh_clone_url                 = module.github.ssh_clone_url
   default_pss_profile           = var.default_pss_profile
   domain                        = var.domain
-  local_ip                      = local.local_ip
+  local_ip                      = var.local_ip
   cluster_name                  = var.cluster_name
-  disk                          = local.disk
+  disk                          = var.disk
   disk_encryption               = var.disk_encryption
   image                         = var.image
 }
